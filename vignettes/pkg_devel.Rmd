@@ -29,13 +29,13 @@ Do:
 - Manually update the NEWS file:  
   `### Added functions`  
   ``- `<func>()` to ...``
-- If the added function relies on other packages, update the dependencies given
+- If the added function depends on other packages, update the dependencies given
   in the DESCRIPTION file: see section [Update dependencies].
 - When adding a new function argument to an existing function, place the new
   argument after existing arguments and use a default value that matches the old
   behaviour: then code written for the old version will work the same as before
   the change even if it relies on positional matching, such that adding the new
-  argument is a **non**-breaking change.
+  argument is **not** a breaking change.
 - When renaming a function, also change its name in the `_pkgdown.yml` file if
   that file is used to create a custom index for the website: all exported
   functions should be included in the function index and all functions included
@@ -49,20 +49,24 @@ Function files with file extension `.R` can be annotated using the 'roxygen'
 format. Then using `devtools::document()`, which itself calls
 `roxygen2::roxygenise()`, creates documentation files with file extension `.Rd`.
 
-The vignettes of [**roxygen2**](https://roxygen2.r-lib.org/) describe many
-aspects of package documentation, among others vignettes with a general
+The vignettes of [**roxygen2**](https://roxygen2.r-lib.org/), among others
+vignettes with a general
 [introduction to roxygen2](https://roxygen2.r-lib.org/articles/roxygen2.html)
 and a general
 [introduction to function documentation](https://roxygen2.r-lib.org/articles/rd-functions.html),
-see `utils::browseVignettes(package = "roxygen2")`.
+see `utils::browseVignettes(package = "roxygen2")`, describe many aspects of
+package documentation.
 
-Section titles [should](https://developer.r-project.org/Rds.html) be capitalized
+Section titles [should be capitalized](https://developer.r-project.org/Rds.html)
 and not end in a period, use `tools::toTitleCase()`. It is best to avoid all
 markup in titles because they
 need to be automatically processed for various hypertext search systems. It is
 possible to create
 [subheadings](https://roxygen2.r-lib.org/articles/rd-formatting.html#sections-and-subsections)
 in roxygen blocks using `##` and `###`, i.e., usual Markdown syntax.
+
+If you get the error `@export must be only 1 line long, not <2 or more>`, you
+probably used `#'` instead of the normal comment sign `#` in your code.
 
 ```{r documentation, eval = FALSE}
 #' Title (Should be Capitalized and not End in a Period)
@@ -71,13 +75,13 @@ in roxygen blocks using `##` and `###`, i.e., usual Markdown syntax.
 #'
 #' @param x Vector of names to test.
 #' @param allow_NA `TRUE` or `FALSE`: allow [NA]s of the correct type in `x`?
-#' @param x,y Separate arguments by a comma without a space to create a single
+#' @param y,z Separate arguments by a comma without a space to create a single
 #' description for multiple arguments.
 #'
 #' @details
 #'
 #' @returns
-#' `TRUE` or `FALSE`, returned [invisibly][invisible].
+#' `TRUE` or `FALSE`, returned [invisibly][invisible()].
 #'
 #' @section Side effects:
 #' The directory indicated by the returned path is
@@ -134,9 +138,10 @@ Since **roxygen2** 8.0.0, it is possible to specify which arguments to inherit
 filtering arguments works since **roxygen2** 8.1.1.
 
 ``` {r inherit parameters, eval = FALSE}
-# inherit the description for all arguments from a function in the current
-# package, ignoring arguments that do not occur in the target function
-#' @inheritParams diagnose_test_files pattern
+# Inherit the descriptions of all arguments from function diagnose_test_files()
+# in the current package, ignoring arguments that do not occur in the target
+# function
+#' @inheritParams diagnose_test_files
 
 # inherit the description for argument 'fields' from function
 # 'installed.packages' in package 'utils'
@@ -176,7 +181,8 @@ and the section about
 Examples that create output files should write them to a temporary directory
 that is cleaned up afterwards. See the section
 [Usage in Practice](https://jessealderliesten.github.io/progutils/reference/create_tempdir.html#usage-in-practice)
-in `help("create_tempdir", package = "progutils")` and section [Add tests] below.
+in `help("create_tempdir", package = "progutils")` and section [Cleaning up]
+below.
 
 ## Add tests
 
@@ -256,7 +262,7 @@ from package **testthat** for more details. In addition, changed options
 (`help("options", package = "base")`) and graphical parameters
 (`help("par", package = "graphics")`) should be restored to their original state to
 prevent
-influencing subsequent code. The following pattern shows how to do so for a
+influencing subsequent code. The following code shows how to do so for a
 single option or parameter, see
 [this entry in the CRAN cookbook](https://contributor.r-project.org/cran-cookbook/code_issues.html#change-of-options-graphical-parameters-and-working-directory)
 for details:
@@ -306,7 +312,7 @@ fixed parts of the message (e.g., `"Successive"`), possibly followed by a check
 like `tinytest::expect_true(fs::dir_exists(string))`.
 
 ## Update dependencies
-First, consider if you really need a new dependency and which package that
+First, consider if you need a new dependency and which package that
 should be. Some additional effort in coding or in choosing dependencies might
 allow using dependencies that themselves have fewer dependencies, making a
 project more stable over time. See the chapters 
@@ -353,7 +359,10 @@ usethis::use_package(package = "checkinput", type = "Imports", min_version = "1.
 If the package is only used in examples or vignettes, or is considered an
 optional addition, you can use `type = "Suggests"` to place it in the `Suggests`
 field of the DESCRIPTION file. Code that uses that package should be guarded
-through `if(requireNamespace(<pkg>, quietly = TRUE)) {<code>}`, such that the
+through `if(requireNamespace(<pkg>, quietly = TRUE)) {<code>}`, or, to also
+check if a suitable version of a package is present, through
+`if(requireNamespace(<pkg>, versionCheck = list(op = ">=", version = "<version>"), quietly = TRUE)) {<code>}`,
+such that the
 code is only executed if the package is installed. This is not necessary for the
 [base R packages](https://cran.r-project.org/doc/FAQ/R-FAQ.html#Add_002don-packages-in-R)
 that are always installed with R but **is** necessary for
@@ -576,8 +585,9 @@ checktor::lab_format_names()
 checktor::lab_title_starts_with_article()
 
 # R cmd check also includes this check but it is faster to perform it beforehand
-if(requireNamespace("tools", quietly = TRUE) &&
-   utils::packageVersion("tools") >= "4.5.0") {
+if(requireNamespace("tools",
+                    versionCheck = list(op = ">=", version = "4.5.0"),
+                    quietly = TRUE)) {
     tools::check_package_urls(dir = getwd(), verbose = TRUE)
 }
 ```
@@ -641,7 +651,8 @@ set arguments and
 devtools::document()
 devtools::release_checks()
 if(utils::packageVersion("devtools") >= "2.5.0") {
-  # check for missing `\value` and `\examples` fields in `Rd` files
+  # check for missing 'value' (i.e., '@returns')
+  # and 'examples' fields in `Rd` files
   devtools::check_doc_fields()
 }
 devtools::check(manual = TRUE, remote = TRUE)
@@ -710,7 +721,7 @@ been flagged above by `devtools::check(manual = TRUE, remote = TRUE)` as
 `not in the CRAN or BioC software repositories` or as
 `not in mainstream repositories`.
 
-These checks email with a link to the webpage showing the check results if the
+These checks email a link to the webpage showing the check results if the
 check is done, the webpage might display `504 Gateway Time-out` if the checks
 have not finished yet.
 
@@ -740,17 +751,16 @@ To show the DESCRIPTION file, use `desc::desc()` or
 dependencies, use `desc::desc_get_deps()` or
 `utils::packageDescription(pkg = basename(getwd()), fields = c("Depends", "Imports", "Suggests", "Enhances"))`.
 
-Use `usethis::use_version(which = NULL, push = FALSE)` to increment the package
-version in the DESCRIPTION file and create a new `NEWS` header, interactively
-choosing which level of the package version to increment, **without**
-automatically committing the change (i.e., choose a negative option when
-presented with the question `Is it ok to commit them?`), to do so manually later
-on to simultaneously commit the updated CITATION, License, README and NEWS
-files.
+Use `usethis::use_version(which = NULL, push = FALSE)` interactively choose
+which level of the package version to increment and automatically increment the
+package version in the DESCRIPTION file and create a new `NEWS` header. Do
+**not** yet commit the change (i.e., choose a negative option when presented with
+the question `Is it ok to commit them?`), to commit manually later on to
+simultaneously commit the updated CITATION, License, README and NEWS files.
 
 See package
 [**lifecycle**](https://CRAN.R-project.org/package=lifecycle) on how to add
-badges to packages and functions to indicate their life cycle and its vignette
+badges to packages and functions to indicate their life cycle. See its vignette
 [Lifecycle stages](https://lifecycle.r-lib.org/articles/stages.html), chapter
 [Lifecycle](https://r-pkgs.org/lifecycle.html) from the 'R packages' book, and
 the [Semantic Versioning Specification](https://semver.org/) on versioning.
@@ -812,7 +822,7 @@ of 26 May 2026.
 
 To check if packages that use your package still pass their checks if you made
 breaking changes, install the new version of your package, run
-`tools::package_dependencies(reverse = TRUE, which = "most", recursive = "strong")`
+`tools::package_dependencies(<pkg>, reverse = TRUE, which = "most", recursive = "strong")`
 to get the list of reverse dependencies, then use `utils::download.packages(...)`
 to obtain their latest tarballs and finally run `tools::check_packages_in_dir()`
 to check them.
@@ -847,8 +857,8 @@ utils::browseVignettes(package = basename(getwd()))
 
 After locally installing the updated package through `devtools::install(<pkg>)`,
 you can also check how a change in the updated package would affect a package
-that depends on it: open the project of the package that depends on it and check
-if its tests still pass through `devtools::document()` followed by
+that depends on it: check if its tests still pass through opening the project of
+the package that depends on it and run `devtools::document()` followed by
 `tinytest::test_all()`.
 
 # Updating
