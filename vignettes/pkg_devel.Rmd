@@ -675,6 +675,7 @@ checks_to_exclude <- c(
   "cyclocomp", # I write complex functions
   "lintr_if_not_else_linter", # I use the shortest branch first
   "lintr_line_length_linter",
+  "lintr_paste_linter", # false-positive complaints
   # The lintr issue `Use == instead of %in% for scalar comparison` should be
   # ignored for 'x %in% y' if 'x' or 'y' might contain 'NA' that should be
   # removed: 'x %in% NA' and 'NA %in% y' return 'FALSE', whereas 'x == NA' and
@@ -751,12 +752,14 @@ To show the DESCRIPTION file, use `desc::desc()` or
 dependencies, use `desc::desc_get_deps()` or
 `utils::packageDescription(pkg = basename(getwd()), fields = c("Depends", "Imports", "Suggests", "Enhances"))`.
 
-Use `usethis::use_version(which = NULL, push = FALSE)` interactively choose
+Use `usethis::use_version(which = NULL, push = FALSE)` to interactively choose
 which level of the package version to increment and automatically increment the
-package version in the DESCRIPTION file and create a new `NEWS` header. Do
-**not** yet commit the change (i.e., choose a negative option when presented with
-the question `Is it ok to commit them?`), to commit manually later on to
-simultaneously commit the updated CITATION, License, README and NEWS files.
+package version in the DESCRIPTION file and create a new `NEWS` header.
+
+Choose `Proceed anyway` when asked about uncommitted changes and choose a
+negative option when presented with the question `Is it ok to commit them?`:
+this allows to commit manually later on to simultaneously commit the updated
+CITATION, License, README and NEWS files with increased version numbers.
 
 See package
 [**lifecycle**](https://CRAN.R-project.org/package=lifecycle) on how to add
